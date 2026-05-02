@@ -1,0 +1,113 @@
+package com.klef.fsad.exam;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.data.jpa.repository.JpaRepository;
+import jakarta.persistence.*;
+
+import java.util.Optional;
+
+@SpringBootApplication
+public class ShipmentApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(ShipmentApplication.class, args);
+    }
+}
+
+//////////////////////////////////////////////////////////
+// MODEL
+//////////////////////////////////////////////////////////
+
+@Entity
+@Table(name = "shipment_table")
+class Shipment {
+
+    @Id
+    private Long shipmentId;   // manually provided
+
+    private String name;
+    private String date;
+    private String status;
+    private String destination;
+
+    // Getters & Setters
+    public Long getShipmentId() { return shipmentId; }
+    public void setShipmentId(Long shipmentId) { this.shipmentId = shipmentId; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public String getDate() { return date; }
+    public void setDate(String date) { this.date = date; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public String getDestination() { return destination; }
+    public void setDestination(String destination) { this.destination = destination; }
+}
+
+//////////////////////////////////////////////////////////
+// REPOSITORY
+//////////////////////////////////////////////////////////
+
+interface ShipmentRepository extends JpaRepository<Shipment, Long> {}
+
+//////////////////////////////////////////////////////////
+// SERVICE
+//////////////////////////////////////////////////////////
+
+@Service
+class ShipmentService {
+
+    @Autowired
+    private ShipmentRepository repo;
+
+    // POST
+    public Shipment addShipment(Shipment s) {
+        return repo.save(s);
+    }
+
+    // PUT
+    public Shipment updateShipment(Long id, Shipment s) {
+        Optional<Shipment> opt = repo.findById(id);
+
+        if (opt.isPresent()) {
+            Shipment existing = opt.get();
+            existing.setName(s.getName());
+            existing.setDate(s.getDate());
+            existing.setStatus(s.getStatus());
+            existing.setDestination(s.getDestination());
+            return repo.save(existing);
+        }
+        return null;
+    }
+}
+
+//////////////////////////////////////////////////////////
+// CONTROLLER
+//////////////////////////////////////////////////////////
+
+@RestController
+@RequestMapping("/shipment")
+class ShipmentController {
+
+    @Autowired
+    private ShipmentService service;
+
+    // POST → Add
+    @PostMapping("/add")
+    public Shipment addShipment(@RequestBody Shipment s) {
+        return service.addShipment(s);
+    }
+
+    // PUT → Update
+    @PutMapping("/update/{id}")
+    public Shipment updateShipment(@PathVariable Long id,
+                                   @RequestBody Shipment s) {
+        return service.updateShipment(id, s);
+    }
+}
